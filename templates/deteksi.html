@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deteksi Batik Bali</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: url('/static/images/bali.jpg') center center/cover no-repeat fixed;
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            padding: 0;
+            margin: 0;
+        }
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 1;
+        }
+        .site-content {
+            position: relative;
+            z-index: 2;
+            padding: 60px 20px 40px 20px;
+            min-height: 100vh;
+        }
+        .card-glass {
+            background: rgba(255, 255, 255, 0.96);
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+        }
+        .upload-area {
+            text-align: center;
+            padding: 40px 20px;
+            border: 3px dashed #ff8a00;
+            border-radius: 12px;
+            background: rgba(255, 200, 124, 0.08);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .upload-area:hover {
+            background: rgba(255, 200, 124, 0.15);
+            border-color: #ff6600;
+        }
+        .upload-area.active {
+            background: rgba(255, 200, 124, 0.2);
+            border-color: #ff4500;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .upload-label {
+            cursor: pointer;
+            color: #ff8a00;
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin: 0;
+        }
+        .preview-section {
+            animation: slideUp 0.5s ease-out;
+            margin-top: 30px;
+        }
+        .preview-img {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+        .btn-group-custom {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .btn-custom {
+            padding: 12px 28px;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-detect {
+            background: linear-gradient(135deg, #ff8a00 0%, #ff6600 100%);
+            color: white;
+            box-shadow: 0 6px 20px rgba(255, 138, 0, 0.3);
+        }
+        .btn-detect:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 28px rgba(255, 138, 0, 0.4);
+            background: linear-gradient(135deg, #ff6600 0%, #ff4500 100%);
+        }
+        .btn-change {
+            background: #f0f0f0;
+            color: #333;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        .btn-change:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+        .result-section {
+            animation: slideUp 0.6s ease-out;
+            margin-top: 30px;
+        }
+        .result-img {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+        .prediction-title {
+            color: #ff8a00;
+            font-weight: 700;
+            font-size: 1.8rem;
+            margin: 20px 0;
+        }
+        .desc-box {
+            background: rgba(255, 200, 124, 0.12);
+            border-left: 5px solid #ff8a00;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            line-height: 1.7;
+            color: #333;
+        }
+        .prob-table {
+            background: rgba(255, 200, 124, 0.08);
+            margin: 20px 0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .prob-table th {
+            background: #ff8a00;
+            color: white;
+            padding: 12px;
+            text-align: center;
+        }
+        .prob-table td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 138, 0, 0.2);
+        }
+        .not-batik-msg {
+            color: #e53935;
+            font-weight: 700;
+            font-size: 1.3rem;
+            margin: 20px 0;
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @media (max-width: 768px) {
+            .site-content {
+                padding: 50px 15px 30px 15px;
+            }
+            .upload-area {
+                padding: 30px 15px;
+            }
+            .btn-group-custom {
+                gap: 10px;
+            }
+            .btn-custom {
+                padding: 10px 20px;
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    
+    <main class="site-content">
+        <div class="container">
+            <div class="card card-glass p-4">
+                <h1 class="text-center mb-4" style="color: #ff8a00; font-weight: 700;">Deteksi Batik Bali</h1>
+                
+                <!-- Upload Area -->
+                <div class="upload-area" id="uploadArea">
+                    <p class="upload-label">📸 Klik untuk memilih foto batik</p>
+                    <small style="color: #999; display: block; margin-top: 8px;">atau drag & drop gambar ke sini</small>
+                    <input type="file" id="fileInput" accept="image/*">
+                </div>
+
+                <!-- Preview Section -->
+                <div id="previewSection" style="display: none;">
+                    <div class="preview-section">
+                        <div class="text-center">
+                            <img id="previewImg" class="preview-img" alt="Preview">
+                        </div>
+                        
+                        <form method="POST" enctype="multipart/form-data" id="detectionForm" style="display: none;">
+                            <input type="file" id="hiddenFile" name="file" accept="image/*">
+                        </form>
+
+                        <div class="btn-group-custom">
+                            <button class="btn-custom btn-change" onclick="resetUpload()">🔄 Ubah Foto</button>
+                            <button class="btn-custom btn-detect" onclick="submitDetection()">🚀 Mulai Deteksi</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Section -->
+                {% if prediction %}
+                    <div class="result-section">
+                        <div class="text-center">
+                            <img src="{{ img_path }}" class="result-img" alt="Hasil">
+                        </div>
+                        
+                        {% if prediction == "Bukan Batik" %}
+                            <p class="not-batikbali-msg">⚠️ {{ prediction }}</p>
+                        {% else %}
+                            <h2 class="prediction-title">✓ {{ prediction }}</h2>
+                            
+                            <h5 style="color: #ff8a00; margin-top: 25px;">Probabilitas Tertinggi</h5>
+                            <table class="prob-table w-100">
+                                <tr>
+                                    <th>Motif Batik</th>
+                                    <th>Kepercayaan</th>
+                                </tr>
+                                <tr style="background: rgba(76, 175, 80, 0.1);">
+                                    <td><strong>{{ prediction }}</strong></td>
+                                    <td>
+                                        {% if probs and prediction in probs %}
+                                            <strong>{{ '%.2f'|format(probs[prediction]*100) }}%</strong>
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        {% endif %}
+
+                        <div class="text-center mt-4">
+                            <a href="/" class="btn-custom btn-change" style="text-decoration: none; display: inline-block;">← Kembali ke Beranda</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const hiddenFile = document.getElementById('hiddenFile');
+        const previewImg = document.getElementById('previewImg');
+        const previewSection = document.getElementById('previewSection');
+
+        // Click to upload
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // Drag & drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('active');
+        });
+        uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('active'));
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('active');
+            const files = e.dataTransfer.files;
+            if (files.length) {
+                fileInput.files = files;
+                showPreview(files[0]);
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) showPreview(e.target.files[0]);
+        });
+
+        function showPreview(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImg.src = e.target.result;
+                previewSection.style.display = 'block';
+                hiddenFile.files = fileInput.files;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetUpload() {
+            fileInput.value = '';
+            hiddenFile.value = '';
+            previewSection.style.display = 'none';
+            previewImg.src = '';
+        }
+
+        function submitDetection() {
+            document.getElementById('detectionForm').submit();
+        }
+    </script>
+</body>
+</html>
